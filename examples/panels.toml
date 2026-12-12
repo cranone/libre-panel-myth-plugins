@@ -1,0 +1,17 @@
+theme = "myth-a08"
+fps = 30
+
+[device]
+driver = "myth.a08"
+model = "auto"
+rotate = 0
+brightness = 100
+dark_on_quit = false
+
+[[panels]]
+theme = "myth-c03"
+driver = "myth.c03"
+model = "valkyrie-vk03-6.2"
+rotate = 0
+brightness = 100
+dark_on_quit = false

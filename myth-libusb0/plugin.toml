@@ -1,0 +1,6 @@
+name = "myth-libusb0"
+api = 1
+
+[entry-points."libre_panel.devices"]
+"myth.a08" = "myth_libusb0.display:A08"
+"myth.c03" = "myth_libusb0.display:C03"

@@ -1,0 +1,86 @@
+# Libre Panel 的 Myth libusb0 显示插件
+
+[English](README.md) · 简体中文
+
+在 Windows x64 上用 Libre Panel 驱动 Myth USB 屏。插件复用设备已有的 libusb0 驱动，可独立构建和安装，无需重新编译 Libre Panel。已在 Libre Panel 0.9.9 便携版上验证插件 API 1。
+
+| 设备型号 | Libre Panel 驱动名 | 主题画布 | 面板型号设置 | 默认发送上限 |
+| --- | --- | --- | --- | --- |
+| MCVKA08 小屏 | `myth.a08` | 320 × 240 | `auto` | 15 FPS |
+| MCVKC03 长屏 | `myth.c03` | 960 × 360 | `valkyrie-vk03-6.2` | 30 FPS |
+
+每种型号支持一台，可单独使用或同时连接。插件负责显示和软件亮度调节。触摸操作、硬件传感器采集和 Myth.Cool 皮肤导入不在插件范围内。
+
+## 运行条件
+
+- USB 设备的硬件 ID 为 `VID_345F&PID_9132`，视频接口 `MI_03` 使用 libusb0。保留其他接口的原驱动，包括 HID。
+- 系统需要可从 `System32` 加载的 64 位 `libusb0.dll`。本仓库不分发系统驱动。新电脑请先安装设备厂商提供的匹配驱动。
+- 从托盘退出 Myth.Cool 并确认其启动器也已退出。用普通用户身份运行 Libre Panel，避免两个程序同时控制设备。
+
+## 从源码构建
+
+安装 Rust 稳定版（支持 Edition 2024，使用 x64 MSVC 工具链）、Visual Studio C++ 生成工具和 Windows SDK。在仓库根目录运行 PowerShell 命令。
+
+```powershell
+rustup target add x86_64-pc-windows-msvc
+.\package.ps1
+```
+
+打包脚本使用独立的 Cargo 配置目录和锁定的离线构建，输出 `dist/myth-libusb0.zip` 并显示 SHA-256。压缩包包含 Python 入口、配置及正式版 Rust DLL。源码目录缺少编译后的 DLL，请使用打包结果安装。
+
+## 安装与双屏配置
+
+1. 在 Libre Panel 安装目录运行 `.\libre-panel.exe config path`，找到 `config.toml` 所在目录。退出 Libre Panel，备份配置及已有的同名插件。
+2. 将 ZIP 解压到配置目录下的 `plugins`。确认存在 `plugins/myth-libusb0/plugin.toml` 和 `plugins/myth-libusb0/myth_libusb0/myth_usb.dll`。
+3. 如需示例，把 [examples/themes](examples/themes) 中的两个主题文件夹复制到配置目录下的 `themes`，保留已有的自定义主题。
+4. 运行 `.\libre-panel.exe plugins`，确认 `myth.a08` 和 `myth.c03` 均为 `ok`。在面板设置中按上表选择驱动，横屏旋转设为 0°。插件会处理长屏的传输方向。
+5. 若当前 UI 缺少副屏驱动选项，退出程序后参照 [双屏配置示例](examples/panels.toml) 合并配置。示例以小屏为主屏，长屏为副屏。主屏驱动写入已有的 `[device]`，副屏驱动写入对应的 `[[panels]]`，全局 `fps` 放在第一个表之前。
+
+卸载时先切回可用的显示驱动，再退出程序并移走插件目录。也可以还原安装前的配置和插件备份。
+
+## 帧率与启动
+
+编辑已安装插件根目录的 [settings.toml](myth-libusb0/settings.toml)，重启 Libre Panel 生效。两个型号分别配置。
+
+| 参数 | 含义 | 允许值 |
+| --- | --- | --- |
+| `fps` | 每屏目标发送帧率 | 1–60 的整数 |
+| `warm_fps` | 预热期间帧率 | 1 至该屏的 `fps` |
+| `warm_seconds` | 预热时长，单位为秒 | 0–30 的整数 |
+
+建议将 Libre Panel 全局 `fps` 设为 30。启动前两帧各自发送后会留出至少 200 ms。正常工作时，每屏只保留最新待发送帧，USB 写入由同一线程串行完成。实际更新率还受主题内容、宿主供帧和设备速度影响。
+
+**已知问题**　部分设备启动时偶发首分块超时 `-116`。已观察到宿主后台重连成功，根因尚未确认。若持续无画面，先检查设备占用、视频接口驱动和型号。同型号多台会被拒绝。断线重扫时另一屏可能短暂停顿。
+
+## 开发与测试
+
+[myth-libusb0](myth-libusb0) 提供插件入口和 Python ctypes 绑定，[native](native) 负责设备识别、像素转换、调度及 USB 通信。[tests](tests) 包含编码、生命周期和宿主集成测试。
+
+以下命令使用 64 位 Python 3.11+ 和便携版内置宿主。先完成打包，再将 `$app` 改为实际安装目录。默认使用模拟设备，宿主测试使用临时配置。
+
+```powershell
+$app = 'C:\Apps\LibrePanel'
+$env:CARGO_HOME = Join-Path $PWD 'native/target/cargo-home'
+cargo test --manifest-path native/Cargo.toml --offline --locked
+cargo build --manifest-path native/Cargo.toml --offline --locked --features simulate
+python -m unittest discover -s tests -v
+python tests/host.py "$app"
+python tests/host.py "$app" --cli
+```
+
+**实机测试会改写两块屏的画面。** 连接两种型号，退出所有占用设备的程序后，按需运行以下命令。不要将模拟 DLL 复制到正式安装目录。
+
+```powershell
+python tests/host.py "$app" --hardware
+cargo build --manifest-path native/Cargo.toml --offline --locked --release
+python tests/startup.py --hardware --runs 2
+python tests/cadence.py --hardware --seconds 45
+```
+
+第一项通过发行版宿主显示彩条和箭头。后两项直接调用本地 release DLL，分别检查双屏重开和持续供帧。吞吐量按 USB 写入完成次数统计，无法直接测量面板实际刷新率。
+
+## 许可与来源
+
+本仓库采用 [GNU GPL v3](LICENSE)。
+
+来源：ChatGPT

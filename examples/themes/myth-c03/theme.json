@@ -1,0 +1,98 @@
+{
+  "format": "libre-panel-theme/1",
+  "name": "Myth C03",
+  "display": {
+    "model": "custom",
+    "width": 960,
+    "height": 360,
+    "orientation": "landscape"
+  },
+  "background": {
+    "color": "#101B29"
+  },
+  "font": "builtin:Barlow-Medium",
+  "refresh_ms": 1000,
+  "widgets": [
+    {
+      "type": "rect",
+      "id": "rule",
+      "x": 48,
+      "y": 50,
+      "w": 44,
+      "h": 5,
+      "color": "#FFAC67"
+    },
+    {
+      "type": "text",
+      "id": "name",
+      "x": 109,
+      "y": 36,
+      "font_size": 26,
+      "text": "MYTH   /   C03",
+      "color": "#FFAC67"
+    },
+    {
+      "type": "clock",
+      "id": "time",
+      "format": "%H:%M:%S",
+      "x": 42,
+      "y": 96,
+      "font_size": 120,
+      "color": "#F2F6FC"
+    },
+    {
+      "type": "clock",
+      "id": "date",
+      "format": "%Y  /  %m  /  %d",
+      "x": 49,
+      "y": 252,
+      "font_size": 30,
+      "color": "#9AB1C8"
+    },
+    {
+      "type": "rect",
+      "id": "divider",
+      "x": 596,
+      "y": 50,
+      "h": 238,
+      "w": 2,
+      "color": "#34485E"
+    },
+    {
+      "type": "text",
+      "id": "cpu",
+      "x": 650,
+      "y": 58,
+      "font_size": 25,
+      "text": "CPU LOAD",
+      "color": "#FFAC67"
+    },
+    {
+      "type": "text",
+      "id": "load",
+      "x": 650,
+      "y": 92,
+      "font_size": 56,
+      "text": "{cpu.load}",
+      "color": "#F2F6FC"
+    },
+    {
+      "type": "text",
+      "id": "temp",
+      "x": 650,
+      "y": 205,
+      "font_size": 25,
+      "text": "CPU TEMP",
+      "color": "#FFAC67"
+    },
+    {
+      "type": "text",
+      "id": "value",
+      "x": 650,
+      "y": 239,
+      "font_size": 56,
+      "text": "{cpu.temp}",
+      "color": "#F2F6FC"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+["myth.c03"]
+fps = 30
+warm_fps = 10
+warm_seconds = 2
+
+["myth.a08"]
+fps = 15
+warm_fps = 5
+warm_seconds = 2

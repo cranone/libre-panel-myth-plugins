@@ -1,0 +1,53 @@
+{
+  "format": "libre-panel-theme/1",
+  "name": "Myth A08",
+  "display": {
+    "model": "custom",
+    "width": 320,
+    "height": 240,
+    "orientation": "landscape"
+  },
+  "background": {
+    "color": "#101B29"
+  },
+  "font": "builtin:Barlow-Medium",
+  "refresh_ms": 1000,
+  "widgets": [
+    {
+      "type": "rect",
+      "id": "rule",
+      "x": 24,
+      "y": 29,
+      "w": 25,
+      "h": 5,
+      "color": "#4BE0CC"
+    },
+    {
+      "type": "text",
+      "id": "name",
+      "x": 60,
+      "y": 19,
+      "font_size": 17,
+      "text": "MYTH   /   A08",
+      "color": "#4BE0CC"
+    },
+    {
+      "type": "clock",
+      "id": "time",
+      "format": "%H:%M:%S",
+      "x": 20,
+      "y": 68,
+      "font_size": 68,
+      "color": "#F2F6FC"
+    },
+    {
+      "type": "clock",
+      "id": "date",
+      "format": "%Y  /  %m  /  %d",
+      "x": 24,
+      "y": 175,
+      "font_size": 22,
+      "color": "#9AB1C8"
+    }
+  ]
+}

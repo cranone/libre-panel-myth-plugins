@@ -1,0 +1,10 @@
+[package]
+name = "myth_usb"
+version = "0.3.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+simulate = []
