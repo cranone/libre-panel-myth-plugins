@@ -1,0 +1,97 @@
+name: Package and release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+
+      - name: Check the release tag
+        if: github.event_name == 'push'
+        shell: python
+        run: |
+          import os, re, tomllib
+          from pathlib import Path
+          version = tomllib.loads(Path("native/Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
+          tag = os.environ["GITHUB_REF_NAME"]
+          if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag) or tag != f"v{version}":
+              raise SystemExit(f"Expected stable tag v{version}, got {tag}")
+
+      - name: Test Rust and the simulated displays
+        shell: pwsh
+        run: |
+          $env:CARGO_HOME = Join-Path $PWD 'native/target/cargo-home'
+          cargo test --manifest-path native/Cargo.toml --offline --locked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo build --manifest-path native/Cargo.toml --offline --locked --features simulate
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -v
+
+      - name: Package the Windows x64 plugin
+        shell: pwsh
+        run: ./package.ps1
+
+      - name: Verify the archive and write SHA-256
+        shell: python
+        run: |
+          import ctypes, hashlib, zipfile
+          from pathlib import Path
+          package = Path("dist/myth-libusb0.zip")
+          root = "myth-libusb0/"
+          dll = root + "myth_libusb0/myth_usb.dll"
+          with zipfile.ZipFile(package) as archive:
+              for name in ("plugin.toml", "settings.toml", "myth_libusb0/__init__.py",
+                           "myth_libusb0/display.py", "myth_libusb0/native.py"):
+                  archive.read(root + name)
+              binary = archive.read(dll)
+          if binary != Path("native/target/x86_64-pc-windows-msvc/release/myth_usb.dll").read_bytes():
+              raise SystemExit("Unexpected DLL in archive")
+          lib = ctypes.CDLL(str(Path("native/target/x86_64-pc-windows-msvc/release/myth_usb.dll").resolve()))
+          if lib.myth_abi_version() != 1 or hasattr(lib, "myth_simulation"):
+              raise SystemExit("Expected the hardware DLL with ABI 1")
+          digest = hashlib.sha256(package.read_bytes()).hexdigest()
+          package.with_suffix(".zip.sha256").write_text(f"{digest}  {package.name}\n", encoding="ascii", newline="\n")
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: myth-libusb0-windows-x64
+          path: |
+            dist/myth-libusb0.zip
+            dist/myth-libusb0.zip.sha256
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: myth-libusb0-windows-x64
+      - name: Publish the verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c myth-libusb0.zip.sha256
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --generate-notes --title "Myth libusb0 $GITHUB_REF_NAME" \
+            myth-libusb0.zip myth-libusb0.zip.sha256

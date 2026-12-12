@@ -17,6 +17,22 @@ You can connect either display on its own or use both together. The plugin suppo
 - Windows must be able to load the 64-bit `libusb0.dll` from `System32`. This repository does not include system drivers. On a new PC, install the matching driver from the device manufacturer first.
 - Quit Myth.Cool from the system tray and make sure its launcher has also exited. Run Libre Panel as a standard user. Only one application should control the displays at a time.
 
+## GitHub Releases
+
+Download `myth-libusb0.zip` from [Releases](https://github.com/cranone/libre-plugin-libusb0/releases). The accompanying `.sha256` file contains its checksum. GitHub's automatic source archives do not include the DLL.
+
+Maintainers can open **Actions → Package and release → Run workflow** to test a build without publishing. Download the workflow artifact and extract it once to get the plugin ZIP and checksum.
+
+To publish, commit the desired version in [native/Cargo.toml](native/Cargo.toml) and its updated lockfile. Push the commit and a matching stable tag. For example, for version 0.3.0 run the following commands on `main`.
+
+```powershell
+git push origin main
+git tag v0.3.0
+git push origin v0.3.0
+```
+
+The [workflow](.github/workflows/release.yml) runs Rust and simulated display tests on Windows, verifies the release DLL, and publishes the ZIP and checksum using GitHub's built-in token. Use a new version and tag for each release.
+
 ## Build from source
 
 Install a stable Rust toolchain that supports Edition 2024 (x64 MSVC), Visual Studio C++ Build Tools, and the Windows SDK. Run these commands in PowerShell from the repository root.

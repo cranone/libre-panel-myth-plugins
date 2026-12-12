@@ -17,6 +17,22 @@
 - 系统需要可从 `System32` 加载的 64 位 `libusb0.dll`。本仓库不分发系统驱动。新电脑请先安装设备厂商提供的匹配驱动。
 - 从托盘退出 Myth.Cool 并确认其启动器也已退出。用普通用户身份运行 Libre Panel，避免两个程序同时控制设备。
 
+## GitHub Releases
+
+从 [Releases](https://github.com/cranone/libre-plugin-libusb0/releases) 下载 `myth-libusb0.zip`，同名的 `.sha256` 文件提供校验值。GitHub 自动生成的源码压缩包不含 DLL。
+
+维护者可进入 **Actions → Package and release → Run workflow** 手动试打包。下载工作流产物并解压一层，即可取得插件 ZIP 和校验文件。手动运行不会发布 Release。
+
+正式发布前，先提交 [native/Cargo.toml](native/Cargo.toml) 中的版本号和对应的锁文件，再推送提交及匹配的正式版本标签。以 0.3.0 为例，在 `main` 分支执行以下命令。
+
+```powershell
+git push origin main
+git tag v0.3.0
+git push origin v0.3.0
+```
+
+[工作流](.github/workflows/release.yml) 在 Windows 上运行 Rust 和模拟屏幕测试，验证正式版 DLL 后使用 GitHub 内置令牌发布 ZIP 和校验文件。后续每次发布使用新的版本号和标签。
+
 ## 从源码构建
 
 安装 Rust 稳定版（支持 Edition 2024，使用 x64 MSVC 工具链）、Visual Studio C++ 生成工具和 Windows SDK。在仓库根目录运行 PowerShell 命令。
