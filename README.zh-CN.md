@@ -25,9 +25,9 @@
 
 触摸插件通过 [bridge.py](plugins/myth-touch/myth_touch/bridge.py) 延迟查询宿主内部 Registry，连接后读取显示插件的 v1 上下文。加载顺序不限，设备未就绪时仅绘制，最多每秒重试一次。
 
-从 [Releases](https://github.com/cranone/libre-panel-myth-plugins/releases) 下载 `myth-bundle.zip`，同名的 `.sha256` 文件提供校验值。GitHub 自动生成的源码压缩包不含 DLL。
+从 [Releases](https://github.com/cranone/libre-panel-myth-plugins/releases) 下载 `myth-bundle.zip`。GitHub 自动生成的源码压缩包不含 DLL。
 
-维护者可进入 **Actions → Package and release → Run workflow** 手动试打包。下载工作流产物并解压一层，即可取得插件 ZIP 和校验文件。手动运行不会发布 Release。
+维护者可进入 **Actions → Package and release → Run workflow** 手动试打包。下载工作流产物并解压一层，即可取得三个插件压缩包。手动运行不会发布 Release。
 
 正式发布前，先提交 [native/Cargo.toml](native/Cargo.toml) 中的版本号和对应的锁文件，再推送提交及匹配的正式版本标签。以 0.4.0 为例，在 `main` 分支执行以下命令。
 
@@ -37,7 +37,7 @@ git tag v0.4.0
 git push origin v0.4.0
 ```
 
-[工作流](.github/workflows/release.yml) 在 Windows 上运行 Rust 和模拟屏幕测试，验证正式版 DLL 后使用 GitHub 内置令牌发布 ZIP 和校验文件。后续每次发布使用新的版本号和标签。
+[工作流](.github/workflows/release.yml) 在 Windows 上运行 Rust 和模拟屏幕测试，验证正式版 DLL 后使用 GitHub 内置令牌发布三个 ZIP 文件。后续每次发布使用新的版本号和标签。
 
 ## 从源码构建
 
@@ -48,7 +48,7 @@ rustup target add x86_64-pc-windows-msvc
 .\package.ps1
 ```
 
-打包脚本使用独立的 Cargo 配置目录和锁定的离线构建，输出 `dist/myth-bundle.zip` 等三个压缩包及各自的 SHA-256 文件。压缩包包含 Python 入口、配置及正式版 Rust DLL。源码目录缺少编译后的 DLL，请使用打包结果安装。
+打包脚本使用独立的 Cargo 配置目录和锁定的离线构建，输出 `dist/myth-bundle.zip` 等三个压缩包。压缩包包含 Python 入口、配置及正式版 Rust DLL。源码目录缺少编译后的 DLL，请使用打包结果安装。
 
 ## 安装与双屏配置
 

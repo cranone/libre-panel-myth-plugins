@@ -47,15 +47,13 @@ jobs:
         shell: pwsh
         run: ./package.ps1
 
-      - name: Verify archives and SHA-256
+      - name: Verify plugin archives and release DLL
         shell: python
         run: |
-          import ctypes, hashlib, zipfile
+          import ctypes, zipfile
           from pathlib import Path
           def read(name):
               package = Path(f"dist/myth-{name}.zip")
-              digest = hashlib.sha256(package.read_bytes()).hexdigest()
-              assert package.with_suffix(".zip.sha256").read_text() == f"{digest}  {package.name}\n"
               with zipfile.ZipFile(package) as archive:
                   return {p: archive.read(p) for p in archive.namelist() if not p.endswith("/")}
           display, touch = read("libusb0"), read("touch")
@@ -81,9 +79,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: myth-plugins-windows-x64
-          path: |
-            dist/myth-*.zip
-            dist/myth-*.zip.sha256
+          path: dist/myth-*.zip
           if-no-files-found: error
 
   release:
@@ -101,7 +97,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum -c myth-*.zip.sha256
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             --verify-tag --generate-notes --title "Myth plugins $GITHUB_REF_NAME" \
-            myth-*.zip myth-*.zip.sha256
+            myth-*.zip

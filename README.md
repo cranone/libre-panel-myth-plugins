@@ -25,9 +25,9 @@ You can connect either display on its own or use both together. The plugin suppo
 
 [bridge.py](plugins/myth-touch/myth_touch/bridge.py) looks up the v1 display context lazily through the host's internal registry. Either plugin can load first. Widgets render without a connection and retry binding at most once a second.
 
-Download `myth-bundle.zip` from [Releases](https://github.com/cranone/libre-panel-myth-plugins/releases). The accompanying `.sha256` file contains its checksum. GitHub's automatic source archives do not include the DLL.
+Download `myth-bundle.zip` from [Releases](https://github.com/cranone/libre-panel-myth-plugins/releases). GitHub's automatic source archives do not include the DLL.
 
-Maintainers can open **Actions → Package and release → Run workflow** to test a build without publishing. Download the workflow artifact and extract it once to get the plugin ZIP and checksum.
+Maintainers can open **Actions → Package and release → Run workflow** to test a build without publishing. Download the workflow artifact and extract it once to get the three plugin ZIPs.
 
 To publish, commit the desired version in [native/Cargo.toml](native/Cargo.toml) and its updated lockfile. Push the commit and a matching stable tag. For example, for version 0.4.0 run the following commands on `main`.
 
@@ -37,7 +37,7 @@ git tag v0.4.0
 git push origin v0.4.0
 ```
 
-The [workflow](.github/workflows/release.yml) runs Rust and simulated display tests on Windows, verifies the release DLL, and publishes the ZIP and checksum using GitHub's built-in token. Use a new version and tag for each release.
+The [workflow](.github/workflows/release.yml) runs Rust and simulated display tests on Windows, verifies the release DLL, and publishes the three ZIPs using GitHub's built-in token. Use a new version and tag for each release.
 
 ## Build from source
 
@@ -48,7 +48,7 @@ rustup target add x86_64-pc-windows-msvc
 .\package.ps1
 ```
 
-The packaging script uses an isolated Cargo configuration directory and builds offline with the lockfile. It creates `dist/myth-bundle.zip` and two standalone archives, each with a SHA-256 file. Install from the ZIP, which contains the Python entry points, configuration files, and release build of the Rust DLL. The source tree does not include a compiled DLL.
+The packaging script uses an isolated Cargo configuration directory and builds offline with the lockfile. It creates `dist/myth-bundle.zip` and two standalone archives. Install from the ZIP, which contains the Python entry points, configuration files, and release build of the Rust DLL. The source tree does not include a compiled DLL.
 
 ## Installation and dual-display setup
 

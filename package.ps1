@@ -22,11 +22,6 @@ try {
     Copy-Item plugins/myth-touch/myth_touch/*.py $touchPkg
     Compress-Archive -Path $touchRoot -DestinationPath dist/myth-touch.zip -Force
     Compress-Archive -Path $root,$touchRoot -DestinationPath dist/myth-bundle.zip -Force
-    foreach ($name in 'myth-libusb0','myth-touch','myth-bundle') {
-        $zip = "dist/$name.zip"
-        $hash = (Get-FileHash $zip).Hash.ToLowerInvariant()
-        [IO.File]::WriteAllText((Join-Path $PSScriptRoot "$zip.sha256"), "$hash  $name.zip`n")
-    }
 } finally {
     $env:CARGO_HOME = $previousCargoHome
     Pop-Location
