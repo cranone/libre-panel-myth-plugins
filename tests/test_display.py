@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 root = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(root/"myth-libusb0"))
+sys.path.insert(0, str(root/"plugins/myth-libusb0"))
 from myth_libusb0 import native as n
 
 

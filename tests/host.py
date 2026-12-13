@@ -31,6 +31,10 @@ def test(p, home, hardware):
     parts = ask(p, "check")["parts"]
     print(parts)
     assert {x["name"] for x in parts if not x.get("error")} >= {"myth.a08", "myth.c03"}
+    if not hardware:
+        assert {x["name"] for x in parts if x["kind"] == "widgets" and not x.get("error")} == {
+            "myth.microphone", "myth.speaker", "myth.shutdown", "myth.restart"}
+        assert (home/"widget-ok").exists()
     displays = []
     for name, w, h in [("a08", 320, 240), ("c03", 960, 360)]:
         opened = ask(p, "display.open", driver="myth." + name)
@@ -83,7 +87,7 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         home = Path(d)
         env = dict(os.environ, LIBRE_PANEL_HOME=d, MYTH_SIM_DIR=d)
-        with zipfile.ZipFile(root/"dist/myth-libusb0.zip") as z:
+        with zipfile.ZipFile(root/"dist/myth-bundle.zip") as z:
             z.extractall(home/"plugins")
         if not args.hardware:
             import ctypes
@@ -91,6 +95,11 @@ def main():
             assert ctypes.CDLL(str(sim)).myth_simulation() == 1
             shutil.copy(root/"native/target/debug/myth_usb.dll",
                         home/"plugins/myth-libusb0/myth_libusb0")
+            if not args.cli:
+                pkg = home/"plugins/myth-touch/myth_touch"
+                shutil.copy(root/"tests/widget_smoke.py", pkg)
+                with (pkg/"buttons.py").open("a", encoding="utf-8") as entry:
+                    entry.write("\nfrom . import widget_smoke\n")
         if args.cli:
             config = (root/"examples/panels.toml").read_text(encoding="utf-8-sig")
             shutil.copytree(root/"examples/themes",home/"themes")

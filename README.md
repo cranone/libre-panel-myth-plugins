@@ -1,4 +1,4 @@
-# Myth libusb0 display plugin for Libre Panel
+# Myth display and touch plugins for Libre Panel
 
 English · [简体中文](README.zh-CN.md)
 
@@ -9,7 +9,7 @@ Use Libre Panel to drive Myth USB displays on Windows x64 with the existing libu
 | MCVKA08 (small) | `myth.a08` | 320 × 240 | `auto` | 15 FPS |
 | MCVKC03 (wide) | `myth.c03` | 960 × 360 | `valkyrie-vk03-6.2` | 30 FPS |
 
-You can connect either display on its own or use both together. The plugin supports one display per model and provides software brightness control. It does not handle touch input, collect hardware sensor readings, or import Myth.Cool skins.
+You can connect either display on its own or use both together. The plugin supports one display per model and provides software brightness control. The wide display supports four touch widgets. Sensor collection and Myth.Cool skin import are outside the scope of this plugin.
 
 ## Requirements
 
@@ -19,16 +19,22 @@ You can connect either display on its own or use both together. The plugin suppo
 
 ## GitHub Releases
 
-Download `myth-libusb0.zip` from [Releases](https://github.com/cranone/libre-plugin-libusb0/releases). The accompanying `.sha256` file contains its checksum. GitHub's automatic source archives do not include the DLL.
+- `myth-libusb0.zip` provides both display drivers and works on its own.
+- `myth-touch.zip` provides four designer widgets. Input requires the display plugin in the same host and a connected C03.
+- `myth-bundle.zip` includes both. Move the old combined plugin out of plugins before upgrading to prevent duplicate registrations. Keep frame rates in the display settings and move the `["myth.c03"]` option `touch` to [touch settings](plugins/myth-touch/settings.toml). It defaults to true. Existing themes keep their widget IDs.
+
+[bridge.py](plugins/myth-touch/myth_touch/bridge.py) looks up the v1 display context lazily through the host's internal registry. Either plugin can load first. Widgets render without a connection and retry binding at most once a second.
+
+Download `myth-bundle.zip` from [Releases](https://github.com/cranone/libre-panel-myth-plugins/releases). The accompanying `.sha256` file contains its checksum. GitHub's automatic source archives do not include the DLL.
 
 Maintainers can open **Actions → Package and release → Run workflow** to test a build without publishing. Download the workflow artifact and extract it once to get the plugin ZIP and checksum.
 
-To publish, commit the desired version in [native/Cargo.toml](native/Cargo.toml) and its updated lockfile. Push the commit and a matching stable tag. For example, for version 0.3.0 run the following commands on `main`.
+To publish, commit the desired version in [native/Cargo.toml](native/Cargo.toml) and its updated lockfile. Push the commit and a matching stable tag. For example, for version 0.4.0 run the following commands on `main`.
 
 ```powershell
 git push origin main
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.4.0
+git push origin v0.4.0
 ```
 
 The [workflow](.github/workflows/release.yml) runs Rust and simulated display tests on Windows, verifies the release DLL, and publishes the ZIP and checksum using GitHub's built-in token. Use a new version and tag for each release.
@@ -42,7 +48,7 @@ rustup target add x86_64-pc-windows-msvc
 .\package.ps1
 ```
 
-The packaging script uses an isolated Cargo configuration directory and builds offline with the lockfile. It creates `dist/myth-libusb0.zip` and prints its SHA-256 checksum. Install from the ZIP, which contains the Python entry points, configuration files, and release build of the Rust DLL. The source tree does not include a compiled DLL.
+The packaging script uses an isolated Cargo configuration directory and builds offline with the lockfile. It creates `dist/myth-bundle.zip` and two standalone archives, each with a SHA-256 file. Install from the ZIP, which contains the Python entry points, configuration files, and release build of the Rust DLL. The source tree does not include a compiled DLL.
 
 ## Installation and dual-display setup
 
@@ -54,9 +60,26 @@ The packaging script uses an isolated Cargo configuration directory and builds o
 
 To uninstall, switch to another working display driver, quit Libre Panel, and move the plugin folder out of `plugins`. You can also restore the configuration and plugin you backed up before installation.
 
+## Touch widgets on the wide display
+
+In **Design → Building blocks**, search for `myth.` or “Touch”. Drag a widget onto the canvas, save the theme, and send it to the panel. Each widget has a built-in icon. Choose images from the theme or upload them using the controls beside the image fields.
+
+| Widget | Fields | Action |
+| --- | --- | --- |
+| Touch · Microphone | Enabled image, Muted image | Toggle mute on the default recording endpoint |
+| Touch · Speaker | Enabled image, Muted image | Toggle mute on the default playback endpoint |
+| Touch · Shut down | Image, Hold ms | Hold and release to request desktop confirmation |
+| Touch · Restart | Image, Hold ms | Hold and release to request desktop confirmation |
+
+**Power actions affect the entire PC.** Save your work first. The default hold is 1500 ms, adjustable from 1000 to 5000 ms. The Windows confirmation defaults to No and expires after 30 seconds. A short press, drag away or multiple contacts cancel the gesture. An amber dot indicates an unavailable audio endpoint. Without a muted image the plugin draws a slash over the enabled image.
+
+Touch requires a 960 × 360 landscape `myth.c03` at 0° and one `374A:A401` controller using Windows HidUsb. Simulated displays and editor previews do not handle touch. Buttons follow the widget geometry. Overlap, occlusion, opacity effects or tiny icons can prevent activation. Use opaque images at least 40 × 40 and leave 12 pixels between buttons. If taps also affect the desktop, stop tapping, set `touch = false` under `["myth.c03"]` in `plugins/myth-touch/settings.toml`, restart and check Windows touch mapping.
+
+**CPU usage on animated themes.** The four buttons declare `[render].independent-widgets` in `plugin.toml`. Libre Panel builds with support for this option skip the sensor history transfer for these widgets. Unpatched 0.9.9 builds still run the buttons but may use substantially more CPU as sensor history fills up. Updating the plugin alone cannot change how those builds prepare data.
+
 ## Frame rate and startup
 
-Edit [settings.toml](myth-libusb0/settings.toml) in the installed plugin’s root folder, then restart Libre Panel. Each model has its own settings.
+Edit [settings.toml](plugins/myth-libusb0/settings.toml) in the installed plugin’s root folder, then restart Libre Panel. Each model has its own settings.
 
 | Setting | Purpose | Allowed values |
 | --- | --- | --- |
@@ -70,7 +93,7 @@ We recommend setting Libre Panel’s global `fps` to 30. At startup, the plugin 
 
 ## Development and testing
 
-[myth-libusb0](myth-libusb0) contains the plugin entry points and Python ctypes bindings. [native](native) handles device identification, pixel conversion, scheduling, and USB communication. [tests](tests) covers encoding, device lifecycle, and host integration.
+[myth-libusb0](plugins/myth-libusb0) contains the plugin entry points and Python ctypes bindings. [native](native) handles device identification, pixel conversion, scheduling, and USB communication. [tests](tests) covers encoding, device lifecycle, and host integration.
 
 The following commands use 64-bit Python 3.11 or later and the plugin host bundled with the portable edition. Build the ZIP first and set `$app` to your installation directory. The tests use simulated devices by default, and host tests run with a temporary configuration.
 
@@ -82,6 +105,7 @@ cargo build --manifest-path native/Cargo.toml --offline --locked --features simu
 python -m unittest discover -s tests -v
 python tests/host.py "$app"
 python tests/host.py "$app" --cli
+python tests/parts.py "$app"
 ```
 
 **Hardware tests replace the content on both displays.** Connect one device of each model and close all applications using them before running the tests you need. Never copy the simulation DLL into a production installation.

@@ -1,4 +1,4 @@
-# Libre Panel 的 Myth libusb0 显示插件
+# Libre Panel 的 Myth 显示与触摸插件
 
 [English](README.md) · 简体中文
 
@@ -9,7 +9,7 @@
 | MCVKA08 小屏 | `myth.a08` | 320 × 240 | `auto` | 15 FPS |
 | MCVKC03 长屏 | `myth.c03` | 960 × 360 | `valkyrie-vk03-6.2` | 30 FPS |
 
-每种型号支持一台，可单独使用或同时连接。插件负责显示和软件亮度调节。触摸操作、硬件传感器采集和 Myth.Cool 皮肤导入不在插件范围内。
+每种型号支持一台，可单独使用或同时连接。插件负责显示和软件亮度调节。长屏支持四种触摸按钮。硬件传感器采集和 Myth.Cool 皮肤导入不在插件范围内。
 
 ## 运行条件
 
@@ -19,16 +19,22 @@
 
 ## GitHub Releases
 
-从 [Releases](https://github.com/cranone/libre-plugin-libusb0/releases) 下载 `myth-libusb0.zip`，同名的 `.sha256` 文件提供校验值。GitHub 自动生成的源码压缩包不含 DLL。
+- `myth-libusb0.zip` 提供两个显示驱动，可独立使用。
+- `myth-touch.zip` 提供四个设计器控件。实际触摸需要同一宿主中的显示插件和已连接的 C03。
+- `myth-bundle.zip` 包含以上两项。升级合并版时先把旧插件整个移出 plugins，避免重复注册。将帧率配置保留在显示插件中，将 `["myth.c03"]` 的 `touch` 开关移至 [触摸配置](plugins/myth-touch/settings.toml)，默认为 true。控件 ID 不变，无需重新导入主题。
+
+触摸插件通过 [bridge.py](plugins/myth-touch/myth_touch/bridge.py) 延迟查询宿主内部 Registry，连接后读取显示插件的 v1 上下文。加载顺序不限，设备未就绪时仅绘制，最多每秒重试一次。
+
+从 [Releases](https://github.com/cranone/libre-panel-myth-plugins/releases) 下载 `myth-bundle.zip`，同名的 `.sha256` 文件提供校验值。GitHub 自动生成的源码压缩包不含 DLL。
 
 维护者可进入 **Actions → Package and release → Run workflow** 手动试打包。下载工作流产物并解压一层，即可取得插件 ZIP 和校验文件。手动运行不会发布 Release。
 
-正式发布前，先提交 [native/Cargo.toml](native/Cargo.toml) 中的版本号和对应的锁文件，再推送提交及匹配的正式版本标签。以 0.3.0 为例，在 `main` 分支执行以下命令。
+正式发布前，先提交 [native/Cargo.toml](native/Cargo.toml) 中的版本号和对应的锁文件，再推送提交及匹配的正式版本标签。以 0.4.0 为例，在 `main` 分支执行以下命令。
 
 ```powershell
 git push origin main
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.4.0
+git push origin v0.4.0
 ```
 
 [工作流](.github/workflows/release.yml) 在 Windows 上运行 Rust 和模拟屏幕测试，验证正式版 DLL 后使用 GitHub 内置令牌发布 ZIP 和校验文件。后续每次发布使用新的版本号和标签。
@@ -42,7 +48,7 @@ rustup target add x86_64-pc-windows-msvc
 .\package.ps1
 ```
 
-打包脚本使用独立的 Cargo 配置目录和锁定的离线构建，输出 `dist/myth-libusb0.zip` 并显示 SHA-256。压缩包包含 Python 入口、配置及正式版 Rust DLL。源码目录缺少编译后的 DLL，请使用打包结果安装。
+打包脚本使用独立的 Cargo 配置目录和锁定的离线构建，输出 `dist/myth-bundle.zip` 等三个压缩包及各自的 SHA-256 文件。压缩包包含 Python 入口、配置及正式版 Rust DLL。源码目录缺少编译后的 DLL，请使用打包结果安装。
 
 ## 安装与双屏配置
 
@@ -54,9 +60,26 @@ rustup target add x86_64-pc-windows-msvc
 
 卸载时先切回可用的显示驱动，再退出程序并移走插件目录。也可以还原安装前的配置和插件备份。
 
+## 长屏触摸控件
+
+在 **设计 → 积木** 搜索 `myth.` 或「触摸」，将单个控件拖到长屏画布。保存并发送到面板。初次使用可直接采用内置图标。图片字段支持选择主题中的图片，也可以使用旁边的上传按钮。
+
+| 控件 | 设计器选项 | 触摸动作 |
+| --- | --- | --- |
+| 触摸 · 麦克风 | Enabled image、Muted image | 切换默认录音端点静音 |
+| 触摸 · 扬声器 | Enabled image、Muted image | 切换默认播放端点静音 |
+| 触摸 · 关机 | Image、Hold ms | 长按松开后在 Windows 桌面确认关机 |
+| 触摸 · 重启 | Image、Hold ms | 长按松开后在 Windows 桌面确认重启 |
+
+**电源操作会影响整台电脑。** 默认长按 1500 毫秒，可设 1000–5000 毫秒。请先保存工作。对话框默认选否，超过 30 秒再确认无效。短按、滑出或多指触摸取消操作。音频状态由 Windows 默认设备决定，橙点表示端点暂不可用。未指定静音图片时使用带斜线的启用图。
+
+仅支持横向 960 × 360、旋转 0° 的 `myth.c03` 和单个 `374A:A401` 触摸控制器。保留 Windows HidUsb。模拟设备和编辑器预览不处理触摸。控件会跟随画布上的位置和大小，重叠、被遮挡、带透明特效或过小的控件可能无法命中。建议使用 40 × 40 或更大的不透明图片，间距至少 12 像素。若触摸影响主显示器，停止操作并在 `plugins/myth-touch/settings.toml` 的 `["myth.c03"]` 下设 `touch = false` 后重启，另行检查系统触摸映射。
+
+**动态主题的 CPU 占用**　插件清单在 `[render]` 下用 `independent-widgets` 标记了四个按钮。支持该选项的 Libre Panel 主程序会跳过这些控件不需要的传感器历史数据。未修改的 0.9.9 仍可使用按钮，但随着历史记录增长，CPU 占用可能明显上升。仅更新插件无法改变旧版主程序准备数据的方式。
+
 ## 帧率与启动
 
-编辑已安装插件根目录的 [settings.toml](myth-libusb0/settings.toml)，重启 Libre Panel 生效。两个型号分别配置。
+编辑已安装插件根目录的 [settings.toml](plugins/myth-libusb0/settings.toml)，重启 Libre Panel 生效。两个型号分别配置。
 
 | 参数 | 含义 | 允许值 |
 | --- | --- | --- |
@@ -70,7 +93,7 @@ rustup target add x86_64-pc-windows-msvc
 
 ## 开发与测试
 
-[myth-libusb0](myth-libusb0) 提供插件入口和 Python ctypes 绑定，[native](native) 负责设备识别、像素转换、调度及 USB 通信。[tests](tests) 包含编码、生命周期和宿主集成测试。
+[myth-libusb0](plugins/myth-libusb0) 提供插件入口和 Python ctypes 绑定，[native](native) 负责设备识别、像素转换、调度及 USB 通信。[tests](tests) 包含编码、生命周期和宿主集成测试。
 
 以下命令使用 64 位 Python 3.11+ 和便携版内置宿主。先完成打包，再将 `$app` 改为实际安装目录。默认使用模拟设备，宿主测试使用临时配置。
 
@@ -82,6 +105,7 @@ cargo build --manifest-path native/Cargo.toml --offline --locked --features simu
 python -m unittest discover -s tests -v
 python tests/host.py "$app"
 python tests/host.py "$app" --cli
+python tests/parts.py "$app"
 ```
 
 **实机测试会改写两块屏的画面。** 连接两种型号，退出所有占用设备的程序后，按需运行以下命令。不要将模拟 DLL 复制到正式安装目录。

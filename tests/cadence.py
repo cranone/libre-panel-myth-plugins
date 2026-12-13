@@ -2,7 +2,7 @@
 import argparse, sys, time, ctypes
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(root/"myth-libusb0"))
+sys.path.insert(0,str(root/"plugins/myth-libusb0"))
 from myth_libusb0 import native as usb
 p=argparse.ArgumentParser()
 p.add_argument('--hardware',action='store_true')

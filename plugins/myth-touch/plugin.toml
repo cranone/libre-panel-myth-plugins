@@ -1,0 +1,12 @@
+name = "myth-touch"
+api = 1
+
+[entry-points."libre_panel.widgets"]
+"myth.microphone" = "myth_touch.buttons:Microphone"
+"myth.speaker" = "myth_touch.buttons:Speaker"
+"myth.shutdown" = "myth_touch.buttons:Shutdown"
+"myth.restart" = "myth_touch.buttons:Restart"
+
+# Optional host optimization. These controls depend on local audio and touch state only.
+[render]
+independent-widgets = ["myth.microphone", "myth.speaker", "myth.shutdown", "myth.restart"]
